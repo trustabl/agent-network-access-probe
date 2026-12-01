@@ -13,7 +13,7 @@ Runs your agent tool in an isolated OpenShell sandbox, observes the network dest
 <a id="trustabl-partners"></a>
 <h2 align="center">Trustabl partners — install from the catalogue you already use</h2>
 <p align="center">
-  <sub>One network-access probe, four front doors.</sub>
+  <sub>One network-access probe, eight front doors.</sub>
 </p>
 
 <table align="center">
@@ -39,12 +39,34 @@ Runs your agent tool in an isolated OpenShell sandbox, observes the network dest
       <sub>Homebrew, Scoop<br>or a binary</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center">
+      <a href="https://github.com/marketplace/actions/trustabl-probe-agent-tool-network-allow-list"><b>GitHub Actions</b></a><br>
+      <sub>Draft the allow list<br>and gate the build</sub>
+    </td>
+    <td align="center">
+      <a href="https://pypi.org/project/pydantic-ai-agent-network-access-probe/"><b>PyPI</b></a><br>
+      <sub>A tool your<br>Pydantic AI agent calls</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <a href="https://www.npmjs.com/package/@trustabl/code-execution-agent-network-access-probe"><b>Code execution</b></a><br>
+      <sub>Your agent writes and runs<br>code that calls Probe</sub>
+    </td>
+    <td align="center">
+      <a href="https://glama.ai/mcp/servers/trustabl/agent-network-access-probe"><b>Glama</b></a> &middot;
+      <a href="https://mcprush.com/trustabl/trustabl-probe-mcp"><b>mcprush</b></a> &middot;
+      <a href="https://mcptry.com/servers/io.github.trustabl/agent-network-access-probe"><b>mcptry</b></a><br>
+      <sub>Listed in the MCP<br>server directories</sub>
+    </td>
+  </tr>
 </table>
 
 <p align="center">
   <sub>
     Every one of these installs the same Probe and runs it on your own machine.<br>
-    Scanning agent code instead? <a href="https://github.com/trustabl/agent-reliability-analyzer#trustabl-partners">Agent Reliability Analyzer</a> has ten more front doors.
+    Scanning agent code instead? <a href="https://github.com/trustabl/agent-reliability-analyzer#trustabl-partners">Agent Reliability Analyzer</a> has twelve more front doors.
   </sub>
 </p>
 
