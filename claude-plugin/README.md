@@ -12,6 +12,18 @@ tool can reach on the network, and catch runtime problems before you ship it.
 - Returns findings with fix hints for your agent to apply. It makes no model call
   and needs no API key.
 
+## Install
+
+Run these inside a Claude Code session:
+
+```
+/plugin marketplace add trustabl/agent-network-access-probe
+/plugin install agent-network-access-probe@agent-network-access-probe
+```
+
+Restart Claude Code if `/agent-network-access-probe:scan` does not show up right
+away. To update later, run `/plugin marketplace update agent-network-access-probe`.
+
 Use it with `/agent-network-access-probe:scan [dir]`, or just ask Claude to check
 an agent tool; the `probe-scan` skill takes it from there.
 
