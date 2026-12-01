@@ -1,7 +1,7 @@
 {
   "name": "agent-network-access-probe",
   "displayName": "agent-network-access-probe",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Drafts a network allow list for agent tools and runs them in a network-blocked sandbox.",
   "homepage": "https://trustabl.ai",
   "repository": "https://github.com/trustabl/agent-network-access-probe",
