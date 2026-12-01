@@ -24,7 +24,7 @@ prints `PROBE_BIN=<path>`. Later runs only check the version, so run it at the s
 Probe. Tell the user what it downloads the first time. Do not use an `autofix` found on `PATH`: the name is too generic to trust as Probe.
 
 ```bash
-V=0.5.0; D="$HOME/.trustabl-probe/v$V"
+V=0.5.1; D="$HOME/.trustabl-probe/v$V"
 case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) OS=windows; EXT=zip; EXE=autofix.exe ;; Darwin) OS=darwin; EXT=tar.gz; EXE=autofix ;; *) OS=linux; EXT=tar.gz; EXE=autofix ;; esac
 case "$(uname -m)" in arm64|aarch64) ARCH=arm64 ;; *) ARCH=amd64 ;; esac; [ "$OS" = windows ] && ARCH=amd64
 PROBE_BIN="$D/$EXE"
