@@ -36742,17 +36742,27 @@ async function verifyChecksum(archivePath, assetName, version2) {
   if (expected !== actual) throw new Error(`Checksum mismatch for ${assetName}: expected ${expected}, got ${actual}`);
   log(`checksum verified: ${assetName}`);
 }
-function extract(archivePath, destDir) {
-  const [cmd, args] = process.platform === "win32" ? [
+function windowsTar() {
+  const p = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+  return fs.existsSync(p) ? p : null;
+}
+function extractCommand(archivePath, destDir, platform = process.platform, sysTar = platform === "win32" ? windowsTar() : null) {
+  if (platform !== "win32") return ["tar", ["-xf", archivePath, "-C", destDir]];
+  if (sysTar) return [sysTar, ["-xf", archivePath, "-C", destDir]];
+  const ps = (p) => p.replaceAll("'", "''");
+  return [
     "powershell",
     [
       "-NoProfile",
       "-NonInteractive",
       "-Command",
-      `Expand-Archive -LiteralPath '${archivePath}' -DestinationPath '${destDir}' -Force`
+      `$ErrorActionPreference = 'Stop'; Expand-Archive -LiteralPath '${ps(archivePath)}' -DestinationPath '${ps(destDir)}' -Force`
     ]
-  ] : ["tar", ["-xf", archivePath, "-C", destDir]];
-  const r = spawnSync(cmd, args, { encoding: "utf8" });
+  ];
+}
+function extract(archivePath, destDir) {
+  const [cmd, args] = extractCommand(archivePath, destDir);
+  const r = spawnSync(cmd, args, { encoding: "utf8", windowsHide: true });
   if (r.error) throw new Error(`Could not extract ${path.basename(archivePath)}: ${r.error.message}`);
   if (r.status !== 0) {
     throw new Error(`Could not extract ${path.basename(archivePath)}: ${r.stderr?.trim() || `exit ${r.status}`}`);
@@ -36793,7 +36803,10 @@ async function ensureProbe() {
   await verifyChecksum(archivePath, assetName, version2);
   extract(archivePath, cacheDir);
   fs.rmSync(archivePath, { force: true });
-  if (!fs.existsSync(binPath)) throw new Error(`Extracted ${assetName} but ${exe} was not found in ${cacheDir}`);
+  if (!fs.existsSync(binPath)) {
+    const found = fs.readdirSync(cacheDir).join(", ") || "nothing";
+    throw new Error(`Extracted ${assetName} but ${exe} was not found in ${cacheDir} (found: ${found}).`);
+  }
   if (osName !== "windows") fs.chmodSync(binPath, 493);
   log(`installed Probe ${version2}`);
   return binPath;
