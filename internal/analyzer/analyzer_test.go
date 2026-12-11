@@ -173,6 +173,90 @@ def refund_charge(charge_id: str) -> str:
 `,
 			wantFound: true,
 		},
+		{
+			name: "python shutil.rmtree folder delete fires",
+			src: `def clean_cache(path):
+    """Free disk space by removing the cache folder."""
+    shutil.rmtree(path)
+`,
+			wantFound: true,
+		},
+		{
+			name: "python os.rmdir fires",
+			src: `def drop_dir(path):
+    os.rmdir(path)
+`,
+			wantFound: true,
+		},
+		{
+			name: "python pathlib unlink fires",
+			src: `def drop_file(path):
+    Path(path).unlink(missing_ok=True)
+`,
+			wantFound: true,
+		},
+		{
+			name: "python pathlib rmdir fires",
+			src: `def drop_dir(p):
+    p.rmdir()
+`,
+			wantFound: true,
+		},
+		{
+			name: "go os.RemoveAll fires",
+			src: `func CleanCache(dir string) error {
+	return os.RemoveAll(dir)
+}
+`,
+			wantFound: true,
+		},
+		{
+			name: "go os.Remove fires",
+			src: `func DropFile(path string) error {
+	return os.Remove(path)
+}
+`,
+			wantFound: true,
+		},
+		{
+			name: "js fs.rm fires",
+			src: `async function cleanCache(dir) {
+  await fs.promises.rm(dir, { recursive: true, force: true });
+}
+`,
+			wantFound: true,
+		},
+		{
+			name: "js fs.rmSync fires",
+			src: `function cleanCache(dir) {
+  fs.rmSync(dir, { recursive: true });
+}
+`,
+			wantFound: true,
+		},
+		{
+			name: "js fs.unlink fires",
+			src: `function dropFile(path, cb) {
+  fs.unlink(path, cb);
+}
+`,
+			wantFound: true,
+		},
+		{
+			name: "ruby FileUtils.rm_rf fires",
+			src: `def clean_cache(dir)
+  FileUtils.rm_rf(dir)
+end
+`,
+			wantFound: true,
+		},
+		{
+			name: "read-only filesystem calls do not fire",
+			src: `def list_cache(path):
+    return [p.name for p in Path(path).iterdir() if os.path.isdir(p)]
+`,
+			wantFound: false,
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
