@@ -68,8 +68,14 @@ var (
 	// recognizable HTTP-client/library call shapes rather than a bare
 	// ".post("/".delete(" — that would false-positive on ordinary local
 	// list/dict/collection methods unrelated to any real-world side effect.
+	// Filesystem deletes cover files and folders in every scanned language:
+	// Python shutil/os/pathlib, Go os.Remove/RemoveAll, Node fs, Ruby
+	// FileUtils/File/Dir.
 	reMutatingOperation = regexp.MustCompile(
 		`os\.remove\(|os\.unlink\(|subprocess\.|` +
+			`shutil\.rmtree\(|os\.removedirs\(|\.(?:unlink|rmdir)(?:Sync)?\(|` +
+			`\bos\.Remove(?:All)?\(|\bfs(?:\.promises)?\.rm(?:Sync)?\(|` +
+			`\bFileUtils\.(?:rm\w*|remove\w*)\b|\b(?:File|Dir)\.(?:delete|unlink|rmdir)\b|` +
 			`requests\.(?:post|put|delete|patch)\(|httpx\.(?:post|put|delete|patch)\(|` +
 			`\b(?:DELETE|DROP|UPDATE)\s+|` +
 			`http\.Post\(|http\.PostForm\(|http\.NewRequest\(\s*"(?:POST|PUT|DELETE|PATCH)"|` +
