@@ -1,0 +1,4 @@
+# Test files intentionally contain sample secrets (they exercise Probe's own
+# hardcoded-credential detection and the cache's hash guard). They are not shipped code.
+[scanner]
+ignore_paths = ["*_test.go"]
