@@ -246,6 +246,9 @@ jobs:
   # repository has the NPM_TOKEN secret.
   publish-npm:
     needs: promote
+    # Final releases only: an rc on npm would take the `latest` dist-tag, which
+    # is what `npx -y @trustabl/agent-network-access-probe` installs.
+    if: ${{ !contains(github.ref_name, '-') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write        # re-attach server.json to the release
