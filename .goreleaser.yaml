@@ -51,9 +51,9 @@ homebrew_casks:
   - name: autofix
     binaries:
       - autofix
-    # skip_upload: auto means a pre-release tag (anything with a "-", e.g.
-    # v0.2.0-rc.1) does not touch the tap. Final tags do.
-    skip_upload: auto
+    # Generated into dist/ but not pushed. The publish-taps job in release.yml
+    # pushes it once the release gate has passed (final tags only).
+    skip_upload: true
     repository:
       owner: trustabl
       name: homebrew-autofix
@@ -67,7 +67,8 @@ scoops:
     # root left the stale bucket/autofix.json in place and installs kept using
     # it, so the release looked published while every install stayed broken.
     directory: bucket
-    skip_upload: auto
+    # As for the cask: pushed by publish-taps after the gate, not here.
+    skip_upload: true
     repository:
       owner: trustabl
       name: scoop-autofix
@@ -76,7 +77,10 @@ scoops:
     description: "Behavioral attestation and AI-powered fixes for agent tools"
 
 release:
-  prerelease: auto
+  # Always a pre-release here. The release workflow tests this exact tag (the
+  # gate) and only then promotes a final tag to a full, latest release.
+  # Pre-release tags (vX.Y.Z-rc.N) stay pre-releases.
+  prerelease: true
 
 changelog:
   use: github

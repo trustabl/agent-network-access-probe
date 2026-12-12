@@ -1,13 +1,20 @@
 # Builds and publishes Trustabl Probe on a v* tag.
 #
-# goreleaser produces the archives and checksums, creates the GitHub release,
-# and writes the Homebrew formula and Scoop manifest straight into their tap
-# repositories. That last part is the point: both taps previously had to be
-# updated by hand from build.sh output, which never happened after the
+# goreleaser produces the archives and checksums, creates the GitHub release (as
+# a PRE-RELEASE) and writes the Homebrew cask and Scoop manifest. The taps used
+# to be updated by hand from build.sh output, which never happened after the
 # repository rename, so they pointed at a deleted repository and every install
-# failed at the download step.
+# failed at the download step; the publish-taps job pushes them now.
 #
-# Runs on ubuntu-latest because the binary is pure Go (CGO_ENABLED=0), so every
+# Release gate. The integrations (the GitHub Action) default to `latest`, which
+# GitHub resolves through /releases/latest and which skips pre-releases. So a tag
+# is published as a pre-release, tested as users will run it, and only then
+# promoted. If a gate fails nothing is promoted: no latest release, no tap
+# update, no npm publish. See docs/RELEASING.md.
+#
+#   release -> gate-* (parallel) -> promote -> publish-taps, publish-npm
+#
+# The release job runs on ubuntu-latest because the binary is pure Go (CGO_ENABLED=0), so every
 # target cross-compiles from one runner with no toolchain.
 name: release
 
@@ -25,9 +32,6 @@ jobs:
       contents: write        # create the release and upload assets
       id-token: write        # OIDC for build provenance
       attestations: write    # persist the provenance attestation itself
-    env:
-      # npm publishing (below) runs only once this repository has the secret.
-      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -47,7 +51,8 @@ jobs:
         env:
           GITHUB_TOKEN:              ${{ secrets.GITHUB_TOKEN }}
           # A PAT, not GITHUB_TOKEN: the default token cannot write to another
-          # repository, and the taps are separate repositories.
+          # repository, and the taps are separate repositories. goreleaser reads
+          # them from its config but does not push (skip_upload); publish-taps does.
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.TAP_PAT }}
           SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.TAP_PAT }}
 
@@ -98,19 +103,6 @@ jobs:
           # The MCP Registry record for this release, ready for mcp-publisher.
           node -e "const fs=require('fs');const [v,sha]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync('server.json'));s.version=v;const p=s.packages[0];p.version=v;p.identifier='https://github.com/trustabl/agent-network-access-probe/releases/download/v'+v+'/trustabl-agent-network-access-probe-'+v+'.mcpb';p.fileSha256=sha;fs.writeFileSync('server.json',JSON.stringify(s,null,2)+'\n')" "$v" "$(cut -d' ' -f1 "$b.sha256")"
 
-      # With npm, `npx -y @trustabl/agent-network-access-probe` always installs the latest
-      # release, and the registry record gains an npm package that every MCP
-      # client can install. package.json's mcpName proves registry ownership.
-      - name: Publish the MCP server to npm
-        if: env.HAS_NPM_TOKEN == 'true'
-        working-directory: mcp
-        env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
-          npm publish --provenance --access public
-          node -e "const fs=require('fs');const s=JSON.parse(fs.readFileSync('server.json'));s.packages.unshift({registryType:'npm',identifier:'@trustabl/agent-network-access-probe',version:s.version,transport:{type:'stdio'}});fs.writeFileSync('server.json',JSON.stringify(s,null,2)+'\n')"
-
       - name: Attach the MCP server to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -128,3 +120,156 @@ jobs:
             dist/checksums.txt
             mcp/trustabl-agent-network-access-probe-*.tgz
             mcp/trustabl-agent-network-access-probe-*.mcpb
+
+      # The cask and manifest goreleaser wrote (it does not push them: see
+      # skip_upload in .goreleaser.yaml). publish-taps pushes them after the gate.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: tap-files
+          path: |
+            dist/homebrew
+            dist/scoop
+          if-no-files-found: error
+
+  # Gate: the binaries themselves. Every archive is downloaded from the public
+  # release URL (no token, as a user would), checked against checksums.txt, and
+  # the one for this runner is run on the sample tool in mcp/test/fixture.
+  # The MCP server is gated in the release job: its smoke test installs this
+  # release's binary from the pre-release and scans the same fixture.
+  gate-assets:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: |
+            scripts/release-gate.sh
+            mcp/test/fixture
+      - shell: bash
+        run: bash scripts/release-gate.sh "$GITHUB_REF_NAME" mcp/test/fixture
+
+  # Gate: the GitHub Action, run from its main branch with version = this tag.
+  # The action downloads Probe, verifies its sha256 (set -e) and scans the
+  # fixture; its outputs are checked here.
+  gate-action:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          sparse-checkout: mcp/test/fixture
+      - id: probe
+        uses: trustabl/trustabl-probe-action@main
+        with:
+          source: mcp/test/fixture
+          entrypoints: tool.py
+          version: ${{ github.ref_name }}
+      - name: Check the result
+        env:
+          ALLOW_LIST: ${{ steps.probe.outputs.allow-list }}
+          FINDINGS: ${{ steps.probe.outputs.findings-path }}
+          SCORE: ${{ steps.probe.outputs.readiness-score }}
+        run: |
+          [ -n "$SCORE" ] || { echo "::error::trustabl-probe-action: no readiness score"; exit 1; }
+          case ",$ALLOW_LIST," in *,api.example.com:443,*) ;; *) echo "::error::trustabl-probe-action: allow list is '$ALLOW_LIST'"; exit 1 ;; esac
+          jq -e '(.findings | length) >= 1' "$FINDINGS" >/dev/null
+          "$RUNNER_TOOL_CACHE/trustabl-probe/${GITHUB_REF_NAME#v}/autofix" version | grep -F "${GITHUB_REF_NAME#v}"
+
+  # Promote: only runs when every gate passed. Flips the pre-release to a full
+  # release and marks it latest, which is the moment /releases/latest moves.
+  # A pre-release tag (vX.Y.Z-rc.N) stays a pre-release.
+  promote:
+    needs: [release, gate-assets, gate-action]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Make ${{ github.ref_name }} the latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            *-*) echo "::notice::$GITHUB_REF_NAME is a pre-release; it passed the gate and stays a pre-release."; exit 0 ;;
+          esac
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" --jq .id)
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -F prerelease=false -F draft=false -f make_latest=true >/dev/null
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          [ "$latest" = "$GITHUB_REF_NAME" ] || { echo "::error::latest release is $latest, expected $GITHUB_REF_NAME"; exit 1; }
+          echo "$GITHUB_REF_NAME is the latest release."
+
+  # Homebrew cask and Scoop manifest goreleaser generated, pushed to their tap
+  # and bucket the way goreleaser does (same author, same message). Final
+  # releases only, as `skip_upload: auto` used to decide. A separate job so a
+  # tap failure can be re-run on its own without touching the release.
+  publish-taps:
+    needs: promote
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: tap-files
+          path: tap-files
+      - name: Push the cask and manifest
+        env:
+          TAP_PAT: ${{ secrets.TAP_PAT }}
+        run: |
+          push() { # <repo> <generated file> <path in repo> <commit subject>
+            git clone --quiet "https://x-access-token:${TAP_PAT}@github.com/trustabl/$1.git" "$RUNNER_TEMP/$1"
+            mkdir -p "$(dirname "$RUNNER_TEMP/$1/$3")"
+            cp "$(find tap-files -name "$2" | head -1)" "$RUNNER_TEMP/$1/$3"
+            cd "$RUNNER_TEMP/$1"
+            git config user.name goreleaserbot
+            git config user.email bot@goreleaser.com
+            git add "$3"
+            if git diff --cached --quiet; then echo "$1 is already up to date."; else git commit --quiet -m "$4" && git push --quiet; fi
+            cd - >/dev/null
+          }
+          push homebrew-autofix autofix.rb Casks/autofix.rb "Brew cask update for autofix version $GITHUB_REF_NAME"
+          push scoop-autofix autofix.json bucket/autofix.json "Scoop update for autofix version $GITHUB_REF_NAME"
+
+  # With npm, `npx -y @trustabl/agent-network-access-probe` always installs the
+  # latest release, so it is published after promote, from the exact package the
+  # release job packed and attached (checked against its .sha256). The registry
+  # record gains an npm package that every MCP client can install;
+  # package.json's mcpName proves registry ownership. Runs only once this
+  # repository has the NPM_TOKEN secret.
+  publish-npm:
+    needs: promote
+    # Final releases only: an rc on npm would take the `latest` dist-tag, which
+    # is what `npx -y @trustabl/agent-network-access-probe` installs.
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write        # re-attach server.json to the release
+      id-token: write        # OIDC for npm provenance
+    env:
+      HAS_NPM_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        if: env.HAS_NPM_TOKEN == 'true'
+        with:
+          node-version: "20"
+      - name: Publish the MCP server to npm
+        if: env.HAS_NPM_TOKEN == 'true'
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" -D pkg -p 'trustabl-agent-network-access-probe-*.tgz' -p 'trustabl-agent-network-access-probe-*.tgz.sha256' -p server.json
+          cd pkg
+          sha256sum -c trustabl-agent-network-access-probe-*.tgz.sha256
+          echo "//registry.npmjs.org/:_authToken=${NPM_TOKEN}" > ~/.npmrc
+          npm publish trustabl-agent-network-access-probe-*.tgz --provenance --access public
+          node -e "const fs=require('fs');const s=JSON.parse(fs.readFileSync('server.json'));s.packages.unshift({registryType:'npm',identifier:'@trustabl/agent-network-access-probe',version:s.version,transport:{type:'stdio'}});fs.writeFileSync('server.json',JSON.stringify(s,null,2)+'\n')"
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" server.json --clobber
