@@ -1,5 +1,7 @@
 # Trustabl Probe MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-trustabl-agent-network-access-probe-29a0d78a/badge.svg)](https://www.tensorblock.co/mcp/servers/github-trustabl-agent-network-access-probe-29a0d78a)
+
 Gives your coding agent [Trustabl Probe](https://github.com/trustabl/agent-network-access-probe):
 it drafts a network allow list for an agent tool and runs the tool in a
 network-blocked sandbox to catch problems that only show up at runtime. Every
