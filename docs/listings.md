@@ -16,6 +16,17 @@ lists are added here once they merge.
 | GitHub Marketplace (Action) | [Trustabl Probe: agent tool network allow list](https://github.com/marketplace/actions/trustabl-probe-agent-tool-network-allow-list) | **Listed** |
 | Claude Directory | Claude plugin | In review |
 
+## Skill directories
+
+Agent skill listings, checked live on 21 December 2026.
+
+| Where | Entry | Status |
+|---|---|---|
+| skills.sh | [trustabl/agent-network-access-probe](https://skills.sh/trustabl/agent-network-access-probe) | **Listed** |
+| agentskill.sh | [probe-scan](https://agentskill.sh/@trustabl/probe-scan) | **Listed** |
+| ClawHub | [trustabl-probe-scan](https://clawhub.ai/trustabl/trustabl-probe-scan) | **Listed** |
+| LobeHub Skills | [probe-scan](https://lobehub.com/skills/trustabl-agent-network-access-probe-probe-scan) | **Listed** |
+
 ## MCP registries and indexers
 
 The MCP server is `io.github.trustabl/agent-network-access-probe`.
