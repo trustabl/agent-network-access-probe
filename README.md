@@ -13,7 +13,7 @@ Runs your agent tool in an isolated OpenShell sandbox, observes the network dest
 <a id="trustabl-partners"></a>
 <h2 align="center">Trustabl partners — install from the catalogue you already use</h2>
 <p align="center">
-  <sub>One network-access probe, eight front doors.</sub>
+  <sub>One network-access probe, nine front doors.</sub>
 </p>
 
 <table align="center">
@@ -30,6 +30,7 @@ Runs your agent tool in an isolated OpenShell sandbox, observes the network dest
   </tr>
   <tr>
     <td align="center">
+      <a href="https://claude.ai/customize/plugins/id/f1f499e1-166b-48ad-9eb0-693fb22ce042%40anthropic-plugin-directory"><b>Claude Directory</b></a> &middot;
       <a href="claude-plugin/README.md#install"><b>Claude Code</b></a> &middot;
       <a href="https://cursor.directory/plugins/agent-network-access-probe"><b>Cursor</b></a><br>
       <sub>Your coding agent checks,<br>installs and runs Probe</sub>
@@ -149,6 +150,11 @@ curl -L https://github.com/trustabl/agent-network-access-probe/releases/download
 sudo mv autofix /usr/local/bin/
 autofix version
 ```
+
+### Or install it in Claude
+
+Probe is listed in the Claude Directory: [agent-network-access-probe](https://claude.ai/customize/plugins/id/f1f499e1-166b-48ad-9eb0-693fb22ce042%40anthropic-plugin-directory), or
+[code-execution-agent-network-access-probe](https://claude.ai/customize/plugins/id/60173b4b-4dcd-47a6-9a9d-ad51918dea5a%40anthropic-plugin-directory) for Claude's code execution.
 
 ### Or use it from your coding agent (MCP)
 
