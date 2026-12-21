@@ -14,7 +14,8 @@ lists are added here once they merge.
 |---|---|---|
 | Cursor Directory (now Grok Build Directory) | [agent-network-access-probe](https://grok-build.directory/plugins/agent-network-access-probe) | **Listed** |
 | GitHub Marketplace (Action) | [Trustabl Probe: agent tool network allow list](https://github.com/marketplace/actions/trustabl-probe-agent-tool-network-allow-list) | **Listed** |
-| Claude Directory | Claude plugin | In review |
+| Claude Directory | [agent-network-access-probe](https://claude.ai/customize/plugins/id/f1f499e1-166b-48ad-9eb0-693fb22ce042%40anthropic-plugin-directory) | **Listed** (18 Dec 2026) |
+| Claude Directory (code execution) | [code-execution-agent-network-access-probe](https://claude.ai/customize/plugins/id/60173b4b-4dcd-47a6-9a9d-ad51918dea5a%40anthropic-plugin-directory) | **Listed** (18 Dec 2026) |
 
 ## Skill directories
 
