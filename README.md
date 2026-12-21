@@ -13,53 +13,66 @@ Runs your agent tool in an isolated OpenShell sandbox, observes the network dest
 <a id="trustabl-partners"></a>
 <h2 align="center">Trustabl partners — install from the catalogue you already use</h2>
 <p align="center">
-  <sub>One network-access probe, nine front doors.</sub>
+  <sub>One network-access probe, wherever you already work.</sub>
+</p>
+
+<p align="center">
+  <b>Start here:</b> <code>brew install trustabl/autofix/autofix</code>, then <code>autofix fix --source ./my-tool</code>
 </p>
 
 <table align="center">
   <tr>
-    <td align="center" width="300">
-      <a href="https://registry.modelcontextprotocol.io/?q=agent-network-access-probe"><b>MCP Registry</b></a> &middot;
-      <a href="https://www.npmjs.com/package/@trustabl/agent-network-access-probe"><b>npm</b></a><br>
-      <sub>Scan from any<br>MCP-aware client</sub>
+    <td colspan="3"><sub><b>IN YOUR AI ASSISTANT</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="230">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/modelcontextprotocol-white.svg"><img src="docs/assets/partners/modelcontextprotocol.svg" height="26" alt="MCP"></picture><br>
+      <a href="https://registry.modelcontextprotocol.io/?q=agent-network-access-probe"><b>MCP Registry</b></a> &middot; <a href="https://glama.ai/mcp/servers/trustabl/agent-network-access-probe"><b>Glama</b></a> &middot; <a href="https://mcprush.com/trustabl/trustabl-probe-mcp"><b>mcprush</b></a> &middot; <a href="https://mcptry.com/servers/io.github.trustabl/agent-network-access-probe"><b>mcptry</b></a><br>
+      <sub>Scan from any MCP client</sub>
     </td>
-    <td align="center" width="300">
+    <td align="center" width="230">
+      <img src="docs/assets/partners/claude.svg" height="26" alt="Claude"><br>
+      <a href="https://claude.ai/customize/plugins/id/f1f499e1-166b-48ad-9eb0-693fb22ce042%40anthropic-plugin-directory"><b>Claude Directory</b></a> &middot; <a href="claude-plugin/README.md#install"><b>Claude Code</b></a><br>
+      <sub>Your coding agent runs Probe</sub>
+    </td>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/claude.svg" height="26" alt="Claude Desktop"><br>
       <a href="https://github.com/trustabl/agent-network-access-probe/releases/latest"><b>Claude Desktop</b></a><br>
-      <sub>One-click install from<br>the .mcpb bundle</sub>
+      <sub>One-click .mcpb install</sub>
     </td>
   </tr>
   <tr>
-    <td align="center">
-      <a href="https://claude.ai/customize/plugins/id/f1f499e1-166b-48ad-9eb0-693fb22ce042%40anthropic-plugin-directory"><b>Claude Directory</b></a> &middot;
-      <a href="claude-plugin/README.md#install"><b>Claude Code</b></a> &middot;
+    <td colspan="3"><sub><b>ON YOUR MACHINE AND IN YOUR AGENT</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="230">
+      <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/partners/cursor-white.svg"><img src="docs/assets/partners/cursor.svg" height="26" alt="Cursor"></picture><br>
       <a href="https://cursor.directory/plugins/agent-network-access-probe"><b>Cursor</b></a><br>
-      <sub>Your coding agent checks,<br>installs and runs Probe</sub>
+      <sub>Plugin in the Cursor directory</sub>
     </td>
-    <td align="center">
+    <td align="center" width="230">
+      <img src="docs/assets/partners/gnubash.svg" height="26" alt="CLI"><br>
       <a href="#3-install-autofix"><b>CLI</b></a><br>
-      <sub>Homebrew, Scoop<br>or a binary</sub>
+      <sub>Homebrew, Scoop or binary</sub>
+    </td>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/npm.svg" height="26" alt="npm">&nbsp;&nbsp;<img src="docs/assets/partners/pypi.svg" height="26" alt="PyPI"><br>
+      <a href="https://www.npmjs.com/package/@trustabl/agent-network-access-probe"><b>npm</b></a> &middot; <a href="https://pypi.org/project/pydantic-ai-agent-network-access-probe/"><b>PyPI</b></a> &middot; <a href="https://www.npmjs.com/package/@trustabl/code-execution-agent-network-access-probe"><b>code execution</b></a><br>
+      <sub>A tool your agent calls</sub>
     </td>
   </tr>
   <tr>
-    <td align="center">
+    <td colspan="3"><sub><b>IN YOUR CI</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="230">
+      <img src="docs/assets/partners/githubactions.svg" height="26" alt="GitHub Actions"><br>
       <a href="https://github.com/marketplace/actions/trustabl-probe-agent-tool-network-allow-list"><b>GitHub Actions</b></a><br>
-      <sub>Draft the allow list<br>and gate the build</sub>
+      <sub>Draft the allow list, gate the build</sub>
     </td>
-    <td align="center">
-      <a href="https://pypi.org/project/pydantic-ai-agent-network-access-probe/"><b>PyPI</b></a><br>
-      <sub>A tool your<br>Pydantic AI agent calls</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <a href="https://www.npmjs.com/package/@trustabl/code-execution-agent-network-access-probe"><b>Code execution</b></a><br>
-      <sub>Your agent writes and runs<br>code that calls Probe</sub>
-    </td>
-    <td align="center">
-      <a href="https://glama.ai/mcp/servers/trustabl/agent-network-access-probe"><b>Glama</b></a> &middot;
-      <a href="https://mcprush.com/trustabl/trustabl-probe-mcp"><b>mcprush</b></a> &middot;
-      <a href="https://mcptry.com/servers/io.github.trustabl/agent-network-access-probe"><b>mcptry</b></a><br>
-      <sub>Listed in the MCP<br>server directories</sub>
+    <td align="center" width="230" colspan="2">
+      <b>Any other CI</b><br>
+      <sub>Run <code>autofix</code> in a shell step</sub>
     </td>
   </tr>
 </table>
@@ -67,7 +80,7 @@ Runs your agent tool in an isolated OpenShell sandbox, observes the network dest
 <p align="center">
   <sub>
     Every one of these installs the same Probe and runs it on your own machine.<br>
-    Scanning agent code instead? <a href="https://github.com/trustabl/agent-reliability-analyzer#trustabl-partners">Agent Reliability Analyzer</a> has twelve more front doors.
+    Scanning agent code instead? See <a href="https://github.com/trustabl/agent-reliability-analyzer#trustabl-partners">Agent Reliability Analyzer</a>.
   </sub>
 </p>
 
