@@ -1,0 +1,109 @@
+# Builds, tests and publishes Trustabl Probe to the Snap Store as `trustabl-probe`.
+#
+# Every run packs the SAME archive users download (checksum-verified first),
+# installs the built snap on a fresh Ubuntu runner and runs a real sandboxed
+# probe with Docker. Only a snap that passed that test is published.
+#
+# - After the release workflow succeeds for a v* tag: build, test, publish.
+#   Final releases go to the stable channel, pre-releases (vX.Y.Z-rc.N) to edge.
+# - By hand (workflow_dispatch) for an existing tag: the same.
+# - On a pull request that changes the snap: build and test the latest
+#   release, never publish.
+#
+# Publishing skips cleanly until the SNAPCRAFT_STORE_CREDENTIALS secret exists.
+name: snap
+
+on:
+  workflow_run:
+    workflows: [release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (e.g. v0.5.1)
+        required: true
+  pull_request:
+    paths:
+      - snap/**
+      - .github/workflows/snap.yml
+
+permissions:
+  contents: read
+
+jobs:
+  snap:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Pick the release
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            workflow_dispatch) TAG="$INPUT_TAG" ;;
+            workflow_run)      TAG="$RUN_TAG" ;;
+            *)                 TAG=$(gh release view --json tagName -q .tagName) ;;
+          esac
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::not a release tag: $TAG"; exit 1 ;; esac
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          case "$TAG" in
+            *-*) echo "CHANNEL=edge" >> "$GITHUB_ENV" ;;
+            *)   echo "CHANNEL=stable" >> "$GITHUB_ENV" ;;
+          esac
+          echo "Release: $TAG"
+      - name: Fetch and verify the release binary
+        run: |
+          VERSION="${TAG#v}"
+          ARCHIVE="autofix_${VERSION}_linux_${{ matrix.arch }}.tar.gz"
+          gh release download "$TAG" -p "$ARCHIVE" -p checksums.txt -D dl
+          (cd dl && grep "  ${ARCHIVE}\$" checksums.txt | sha256sum -c -)
+          mkdir -p snap-bin
+          tar -xzf "dl/${ARCHIVE}" -C snap-bin autofix
+          sed -i "s/^version: .*/version: '${VERSION}'/" snap/snapcraft.yaml
+      - uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1
+        id: build
+      - name: Install the snap and run a sandboxed probe
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          set -euo pipefail
+          sudo snap install --dangerous --classic "$SNAP_FILE"
+          trustabl-probe.autofix version | tee version.txt
+          grep -F "${TAG#v}" version.txt
+          docker info >/dev/null
+          cp -r demo/js-weather "$RUNNER_TEMP/tool"
+          trustabl-probe.autofix fix --source "$RUNNER_TEMP/tool" --sandbox --runner docker \
+            --no-sign --no-cache --auto-accept --output json > probe.json
+          for f in network_policies.draft.yaml probe.profile.json probe.findings.json; do
+            test -s "$RUNNER_TEMP/tool/$f" || { echo "::error::$f was not written"; exit 1; }
+          done
+          echo "Probe snap works: policy, profile and findings written."
+      - name: Check the Snap Store is set up
+        id: gate
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::SNAPCRAFT_STORE_CREDENTIALS is not set; skipping the Snap Store upload."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: snapcore/action-publish@214b86e5ca036ead1668c79afb81e550e6c54d40 # v1
+        if: steps.gate.outputs.enabled == 'true'
+        with:
+          snap: ${{ steps.build.outputs.snap }}
+          release: ${{ env.CHANNEL }}
