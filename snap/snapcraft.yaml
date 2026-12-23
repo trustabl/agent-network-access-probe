@@ -1,0 +1,50 @@
+# Snap Store package for Trustabl Probe.
+#
+# Built by .github/workflows/snap.yml from the SAME release archive users
+# download (checksum-verified first), so the snap runs the exact binary that
+# was released. The workflow fills in `version` and unpacks the binary into
+# snap-bin/ before packing; this file is not meant to be packed by hand.
+#
+# Classic confinement: Probe runs the tool under test in a sandbox through the
+# host's Docker daemon or OpenShell gateway (and Python for dependency wheels),
+# which a strictly confined snap cannot reach. The binary is static Go
+# (CGO_ENABLED=0), so it does not load libraries from the host.
+name: trustabl-probe
+title: Trustabl Probe
+version: '0.0.0'
+summary: See what an AI agent tool reaches on the network, then lock it down
+description: |
+  Trustabl Probe runs your agent tool in an isolated sandbox (Docker or
+  OpenShell), records the network destinations it actually reaches, and
+  drafts a least-privilege network allow list from that evidence. Static
+  analysis also flags hardcoded credentials, missing timeouts and other
+  reliability issues, with suggested fixes you review one by one.
+
+  Usage: trustabl-probe.autofix fix --source ./my-tool --runner docker
+
+  Requires Docker (daemon running), or OpenShell with Python 3.8+, on the host.
+  Source and docs: https://github.com/trustabl/agent-network-access-probe
+website: https://trustabl.ai
+source-code: https://github.com/trustabl/agent-network-access-probe
+issues: https://github.com/trustabl/agent-network-access-probe/issues
+license: Apache-2.0
+base: core24
+grade: stable
+confinement: classic
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  autofix:
+    command: bin/autofix
+
+parts:
+  autofix:
+    plugin: dump
+    source: snap-bin/
+    organize:
+      autofix: bin/autofix
+    stage:
+      - bin/autofix
